@@ -132,6 +132,20 @@ if (Test-Path $psCfgSrc) {
     }
 }
 
+# Oh-my-posh theme files
+$themeDir = "$psDir\themes"
+if (-not $DryRun) {
+    if (-not (Test-Path $themeDir)) { New-Item $themeDir -ItemType Directory -Force | Out-Null }
+    $themes = Get-ChildItem "$repoDir\powershell\*.omp.json" -ErrorAction SilentlyContinue
+    foreach ($theme in $themes) {
+        Copy-Item $theme.FullName "$themeDir\$($theme.Name)" -Force
+        Write-Ok "Deployed theme: $($theme.Name)"
+    }
+} else {
+    $themes = Get-ChildItem "$repoDir\powershell\*.omp.json" -ErrorAction SilentlyContinue
+    foreach ($theme in $themes) { Write-Skip "DryRun: would deploy theme $($theme.Name)" }
+}
+
 # ============================================================
 # 4. Windows Terminal settings
 # ============================================================
@@ -232,85 +246,42 @@ if (Test-Path $cttProfile) {
 }
 
 # ============================================================
-# 8. Install Nerd Fonts
+# 8. Install Nerd Fonts (via oh-my-posh font install)
 # ============================================================
 if (-not $SkipFont) {
     Write-Step "Installing Nerd Fonts"
 
-    $fontsToInstall = @(
-        @{ Name = "CaskaydiaMono Nerd Font"; Filter = "CaskaydiaMono*";  OmpName = "CascadiaMono";  ZipName = "CascadiaMono" },
-        @{ Name = "FiraCode Nerd Font";      Filter = "FiraCode*Nerd*";  OmpName = "FiraCode";      ZipName = "FiraCode" },
-        @{ Name = "JetBrainsMono Nerd Font"; Filter = "JetBrainsMono*Nerd*"; OmpName = "JetBrainsMono"; ZipName = "JetBrainsMono" }
-    )
-
-    foreach ($font in $fontsToInstall) {
-        $installed = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts" -Filter $font.Filter -ErrorAction SilentlyContinue) -or
-                     (Get-ChildItem "$env:WINDIR\Fonts" -Filter $font.Filter -ErrorAction SilentlyContinue)
-
-        if ($installed) {
-            Write-Ok "$($font.Name) already installed"
-            continue
-        }
-
+    # Ensure oh-my-posh is available (should be after winget import, but install if missing)
+    if (-not (Get-Command oh-my-posh -ErrorAction SilentlyContinue)) {
         if ($DryRun) {
-            Write-Skip "DryRun: would install $($font.Name)"
-            continue
+            Write-Skip "DryRun: would install oh-my-posh via winget"
+        } else {
+            Write-Ok "oh-my-posh not found, installing via winget..."
+            winget install JanDeDobbeleer.OhMyPosh --accept-package-agreements --accept-source-agreements
+            # Refresh PATH so oh-my-posh is available in this session
+            $env:PATH = [Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" + [Environment]::GetEnvironmentVariable("PATH", "User")
         }
+    }
 
-        # Method 1: oh-my-posh font install (cleanest)
-        if (Get-Command oh-my-posh -ErrorAction SilentlyContinue) {
-            try {
-                Write-Ok "Installing $($font.Name) via oh-my-posh..."
-                oh-my-posh font install $font.OmpName
-                Write-Ok "$($font.Name) installed"
-                continue
-            } catch {
-                Write-Err "oh-my-posh font install failed, trying direct download..."
+    if (Get-Command oh-my-posh -ErrorAction SilentlyContinue) {
+        $fonts = @("CascadiaMono", "FiraCode", "JetBrainsMono")
+
+        foreach ($font in $fonts) {
+            if ($DryRun) {
+                Write-Skip "DryRun: oh-my-posh font install $font"
+            } else {
+                Write-Ok "Installing $font Nerd Font..."
+                try {
+                    oh-my-posh font install $font
+                    Write-Ok "$font installed"
+                } catch {
+                    Write-Err "Failed to install $font : $_"
+                }
             }
         }
-
-        # Method 2: Direct download from GitHub Nerd Fonts releases
-        try {
-            Write-Ok "Downloading $($font.Name) from GitHub..."
-            $release = Invoke-RestMethod "https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest"
-            $asset = $release.assets | Where-Object { $_.name -eq "$($font.ZipName).zip" } | Select-Object -First 1
-            if (-not $asset) {
-                Write-Err "Could not find $($font.ZipName).zip in latest Nerd Fonts release"
-                continue
-            }
-
-            $zipPath = "$env:TEMP\$($font.ZipName).zip"
-            $extractPath = "$env:TEMP\$($font.ZipName)"
-
-            Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath -UseBasicParsing
-            if (Test-Path $extractPath) { Remove-Item $extractPath -Recurse -Force }
-            Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
-
-            # Install fonts to user fonts directory
-            $userFontDir = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
-            if (-not (Test-Path $userFontDir)) { New-Item $userFontDir -ItemType Directory -Force | Out-Null }
-
-            $fontFiles = Get-ChildItem $extractPath -Filter "*.ttf" -Recurse
-            $installed = 0
-            foreach ($ff in $fontFiles) {
-                # Skip Windows Compatible variants (duplicates)
-                if ($ff.Name -match 'Windows Compatible') { continue }
-                Copy-Item $ff.FullName "$userFontDir\$($ff.Name)" -Force
-
-                # Register in user font registry
-                $regPath = "HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"
-                $fontName = [System.IO.Path]::GetFileNameWithoutExtension($ff.Name) + " (TrueType)"
-                New-ItemProperty -Path $regPath -Name $fontName -Value "$userFontDir\$($ff.Name)" -PropertyType String -Force | Out-Null
-                $installed++
-            }
-            Write-Ok "$($font.Name) installed ($installed font files)"
-
-            # Cleanup
-            Remove-Item $zipPath -Force -ErrorAction SilentlyContinue
-            Remove-Item $extractPath -Recurse -Force -ErrorAction SilentlyContinue
-        } catch {
-            Write-Err "Direct font download failed for $($font.Name): $_"
-        }
+    } else {
+        Write-Err "oh-my-posh still not available — install manually: winget install JanDeDobbeleer.OhMyPosh"
+        Write-Err "Then run: oh-my-posh font install CascadiaMono"
     }
 } else { Write-Skip "Font install (--SkipFont)" }
 
