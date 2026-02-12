@@ -158,34 +158,7 @@ if ($wtDir) {
 }
 
 # ============================================================
-# 5. Install CaskaydiaMono Nerd Font
-# ============================================================
-if (-not $SkipFont) {
-    Write-Step "Installing CaskaydiaMono Nerd Font"
-
-    $fontInstalled = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts" -Filter "CaskaydiaMono*" -ErrorAction SilentlyContinue) -or
-                     (Get-ChildItem "$env:WINDIR\Fonts" -Filter "CaskaydiaMono*" -ErrorAction SilentlyContinue)
-
-    if ($fontInstalled) {
-        Write-Ok "CaskaydiaMono Nerd Font already installed"
-    } elseif ($DryRun) {
-        Write-Skip "DryRun: would install CaskaydiaMono Nerd Font via oh-my-posh"
-    } else {
-        try {
-            if (Get-Command oh-my-posh -ErrorAction SilentlyContinue) {
-                oh-my-posh font install CascadiaMono
-                Write-Ok "Installed CaskaydiaMono Nerd Font"
-            } else {
-                Write-Err "oh-my-posh not found — install it first: winget install JanDeDobbeleer.OhMyPosh"
-            }
-        } catch {
-            Write-Err "Font install failed: $_"
-        }
-    }
-} else { Write-Skip "Font install (--SkipFont)" }
-
-# ============================================================
-# 6. Winget packages
+# 5. Winget packages
 # ============================================================
 if (-not $SkipPackages) {
     Write-Step "Installing winget packages"
@@ -204,7 +177,7 @@ if (-not $SkipPackages) {
 } else { Write-Skip "Package install (--SkipPackages)" }
 
 # ============================================================
-# 7. PowerShell modules
+# 6. PowerShell modules
 # ============================================================
 if (-not $SkipModules) {
     Write-Step "Installing PowerShell modules"
@@ -231,7 +204,7 @@ if (-not $SkipModules) {
 } else { Write-Skip "Module install (--SkipModules)" }
 
 # ============================================================
-# 8. Install Chris Titus Tech PowerShell profile
+# 7. Install Chris Titus Tech PowerShell profile
 # ============================================================
 Write-Step "Installing ChrisTitusTech PowerShell profile"
 
@@ -257,6 +230,89 @@ if (Test-Path $cttProfile) {
         }
     }
 }
+
+# ============================================================
+# 8. Install Nerd Fonts
+# ============================================================
+if (-not $SkipFont) {
+    Write-Step "Installing Nerd Fonts"
+
+    $fontsToInstall = @(
+        @{ Name = "CaskaydiaMono Nerd Font"; Filter = "CaskaydiaMono*";  OmpName = "CascadiaMono";  ZipName = "CascadiaMono" },
+        @{ Name = "FiraCode Nerd Font";      Filter = "FiraCode*Nerd*";  OmpName = "FiraCode";      ZipName = "FiraCode" },
+        @{ Name = "JetBrainsMono Nerd Font"; Filter = "JetBrainsMono*Nerd*"; OmpName = "JetBrainsMono"; ZipName = "JetBrainsMono" }
+    )
+
+    foreach ($font in $fontsToInstall) {
+        $installed = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts" -Filter $font.Filter -ErrorAction SilentlyContinue) -or
+                     (Get-ChildItem "$env:WINDIR\Fonts" -Filter $font.Filter -ErrorAction SilentlyContinue)
+
+        if ($installed) {
+            Write-Ok "$($font.Name) already installed"
+            continue
+        }
+
+        if ($DryRun) {
+            Write-Skip "DryRun: would install $($font.Name)"
+            continue
+        }
+
+        # Method 1: oh-my-posh font install (cleanest)
+        if (Get-Command oh-my-posh -ErrorAction SilentlyContinue) {
+            try {
+                Write-Ok "Installing $($font.Name) via oh-my-posh..."
+                oh-my-posh font install $font.OmpName
+                Write-Ok "$($font.Name) installed"
+                continue
+            } catch {
+                Write-Err "oh-my-posh font install failed, trying direct download..."
+            }
+        }
+
+        # Method 2: Direct download from GitHub Nerd Fonts releases
+        try {
+            Write-Ok "Downloading $($font.Name) from GitHub..."
+            $release = Invoke-RestMethod "https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest"
+            $asset = $release.assets | Where-Object { $_.name -eq "$($font.ZipName).zip" } | Select-Object -First 1
+            if (-not $asset) {
+                Write-Err "Could not find $($font.ZipName).zip in latest Nerd Fonts release"
+                continue
+            }
+
+            $zipPath = "$env:TEMP\$($font.ZipName).zip"
+            $extractPath = "$env:TEMP\$($font.ZipName)"
+
+            Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath -UseBasicParsing
+            if (Test-Path $extractPath) { Remove-Item $extractPath -Recurse -Force }
+            Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
+
+            # Install fonts to user fonts directory
+            $userFontDir = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
+            if (-not (Test-Path $userFontDir)) { New-Item $userFontDir -ItemType Directory -Force | Out-Null }
+
+            $fontFiles = Get-ChildItem $extractPath -Filter "*.ttf" -Recurse
+            $installed = 0
+            foreach ($ff in $fontFiles) {
+                # Skip Windows Compatible variants (duplicates)
+                if ($ff.Name -match 'Windows Compatible') { continue }
+                Copy-Item $ff.FullName "$userFontDir\$($ff.Name)" -Force
+
+                # Register in user font registry
+                $regPath = "HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"
+                $fontName = [System.IO.Path]::GetFileNameWithoutExtension($ff.Name) + " (TrueType)"
+                New-ItemProperty -Path $regPath -Name $fontName -Value "$userFontDir\$($ff.Name)" -PropertyType String -Force | Out-Null
+                $installed++
+            }
+            Write-Ok "$($font.Name) installed ($installed font files)"
+
+            # Cleanup
+            Remove-Item $zipPath -Force -ErrorAction SilentlyContinue
+            Remove-Item $extractPath -Recurse -Force -ErrorAction SilentlyContinue
+        } catch {
+            Write-Err "Direct font download failed for $($font.Name): $_"
+        }
+    }
+} else { Write-Skip "Font install (--SkipFont)" }
 
 # ============================================================
 # Done
