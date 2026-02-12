@@ -1,0 +1,7 @@
+# PowerShell modules to install
+# Run: Get-Content ps-modules.txt | ForEach-Object { Install-Module $_ -Scope CurrentUser -Force }
+ExchangeOnlineManagement
+Microsoft.Graph
+oh-my-posh
+posh-git
+Terminal-Icons

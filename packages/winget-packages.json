@@ -1,0 +1,63 @@
+{
+    "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
+    "CreationDate": "2026-02-10",
+    "Sources": [
+        {
+            "Packages": [
+                { "PackageIdentifier": "7zip.7zip" },
+                { "PackageIdentifier": "AnyDesk.AnyDesk" },
+                { "PackageIdentifier": "AutoIt.AutoIt" },
+                { "PackageIdentifier": "Betterbird.Betterbird" },
+                { "PackageIdentifier": "BlenderFoundation.Blender" },
+                { "PackageIdentifier": "CodeSector.TeraCopy" },
+                { "PackageIdentifier": "DBeaver.DBeaver.Community" },
+                { "PackageIdentifier": "Git.Git" },
+                { "PackageIdentifier": "GlavSoft.TightVNC" },
+                { "PackageIdentifier": "Google.Chrome.EXE" },
+                { "PackageIdentifier": "Google.GoogleDrive" },
+                { "PackageIdentifier": "HulubuluSoftware.AdvancedRenamer" },
+                { "PackageIdentifier": "Insecure.Nmap" },
+                { "PackageIdentifier": "KeePassXCTeam.KeePassXC" },
+                { "PackageIdentifier": "KimKnight.RemoteAppTool" },
+                { "PackageIdentifier": "LibreCAD.LibreCAD" },
+                { "PackageIdentifier": "Logitech.GHUB" },
+                { "PackageIdentifier": "Microsoft.DotNet.DesktopRuntime.7" },
+                { "PackageIdentifier": "Microsoft.Edge" },
+                { "PackageIdentifier": "Microsoft.OpenJDK.11" },
+                { "PackageIdentifier": "Microsoft.VCRedist.2010.x64" },
+                { "PackageIdentifier": "Microsoft.VCRedist.2010.x86" },
+                { "PackageIdentifier": "Microsoft.VCRedist.2015+.x86" },
+                { "PackageIdentifier": "Microsoft.VisualStudio.2022.BuildTools" },
+                { "PackageIdentifier": "Microsoft.VisualStudio.2022.Community" },
+                { "PackageIdentifier": "Microsoft.msodbcsql.18" },
+                { "PackageIdentifier": "Mozilla.Firefox" },
+                { "PackageIdentifier": "Nilesoft.Shell" },
+                { "PackageIdentifier": "Notepad++.Notepad++" },
+                { "PackageIdentifier": "OpenJS.NodeJS.22" },
+                { "PackageIdentifier": "PostgreSQL.PostgreSQL.16" },
+                { "PackageIdentifier": "PuTTY.PuTTY" },
+                { "PackageIdentifier": "Sandboxie.Plus" },
+                { "PackageIdentifier": "TheDocumentFoundation.LibreOffice" },
+                { "PackageIdentifier": "TortoiseSVN.TortoiseSVN" },
+                { "PackageIdentifier": "VideoLAN.VLC" },
+                { "PackageIdentifier": "WiresharkFoundation.Wireshark" },
+                { "PackageIdentifier": "XnSoft.XnView.Classic" },
+                { "PackageIdentifier": "ajeetdsouza.zoxide" },
+                { "PackageIdentifier": "dorssel.usbipd-win" },
+                { "PackageIdentifier": "Erlang.ErlangOTP" },
+                { "PackageIdentifier": "mRemoteNG.mRemoteNG" },
+                { "PackageIdentifier": "nepnep.neofetch-win" },
+                { "PackageIdentifier": "Netsdk.S3Browser" },
+                { "PackageIdentifier": "AntibodySoftware.WizTree" },
+                { "PackageIdentifier": "Microsoft.DotNet.SDK.8" },
+                { "PackageIdentifier": "Fastfetch-cli.Fastfetch" }
+            ],
+            "SourceDetails": {
+                "Argument": "https://cdn.winget.microsoft.com/cache",
+                "Identifier": "Microsoft.Winget.Source_8wekyb3d8bbwe",
+                "Name": "winget",
+                "Type": "Microsoft.PreIndexed.Package"
+            }
+        }
+    ]
+}

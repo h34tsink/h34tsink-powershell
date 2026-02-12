@@ -1,0 +1,8 @@
+[user]
+	name = h34tsink
+	email = saturnofsands@gmail.com
+[safe]
+	directory = C:/Users/strep
+	directory = C:/working_copy/AuditForms
+[credential "https://github.com"]
+	username = h34tsink

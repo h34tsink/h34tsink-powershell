@@ -1,0 +1,17 @@
+# User PATH entries (for reference / manual restore)
+# These are added by installers, not all need manual setup
+C:\Users\strep\AppData\Local\Programs\Python\Python313\Scripts\
+C:\Users\strep\AppData\Local\Programs\Python\Python313\
+C:\Users\strep\.cargo\bin
+C:\Users\strep\scoop\shims
+C:\Users\strep\AppData\Local\Programs\Microsoft VS Code\bin
+C:\Users\strep\AppData\Local\Programs\oh-my-posh\bin
+C:\Users\strep\AppData\Local\Microsoft\WinGet\Links
+C:\Users\strep\.dotnet\tools
+C:\Users\strep\.lmstudio\bin
+C:\Program Files\PostgreSQL\16\bin
+C:\ProgramData\chocolatey\lib\Elixir\tools\bin
+C:\Users\strep\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin
+C:\Program Files (x86)\Nmap
+C:\Users\strep\AppData\Roaming\npm
+C:\Users\strep\.local\bin
